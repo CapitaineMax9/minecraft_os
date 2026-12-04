@@ -240,3 +240,14 @@ def test_analyser_capture_export_png(tmp_path):
     donnees = png.read_bytes()
     assert donnees[:8] == b"\x89PNG\r\n\x1a\n"
     assert struct.unpack(">II", donnees[16:24]) == (3, 2)
+
+
+# ---- Tâche 6 : mode d'emploi ----
+
+def test_readme():
+    texte = (RACINE / "README.md").read_text()
+    for attendu in (
+        "Capitaine_Max", "balenaEtcher", "Rufus", "64 bits", "OpenGL 3.2", "Controlify", "Ctrl+Alt+T",
+        "sudo pacman -Syu", "Secure Boot",
+    ):
+        assert attendu in texte, attendu
