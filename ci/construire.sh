@@ -7,6 +7,7 @@ set -euo pipefail
 pacman -Syu --noconfirm --needed \
     mkosi dosfstools e2fsprogs mtools grub systemd-ukify python-pefile cpio zstd kmod bubblewrap util-linux
 mkosi --version
+mkdir -p mkosi.output
 mkosi -f build
 
 image=$(readlink -f mkosi.output/minecraftos.raw)

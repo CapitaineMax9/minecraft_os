@@ -92,6 +92,7 @@ def test_mkosi_conf():
         ("Output", "Format"): "disk",
         ("Output", "ImageId"): "minecraftos",
         ("Output", "CompressOutput"): "no",
+        ("Output", "OutputDirectory"): "mkosi.output",
         ("Content", "Bootable"): "yes",
         ("Content", "Bootloader"): "grub",
         ("Content", "BiosBootloader"): "grub",
