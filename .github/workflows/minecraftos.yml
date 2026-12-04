@@ -88,7 +88,11 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
-        run: >
-          gh release create "${{ github.ref_name }}" "$IMAGE"
-          --title "MinecraftOS ${{ github.ref_name }}"
-          --notes "Image à écrire sur une clé USB avec balenaEtcher ou Rufus (mode DD). Mode d'emploi : voir le README."
+        run: |
+          # La Release a pu être créée à la main sur GitHub (avec le tag) : on y ajoute seulement l'image.
+          if ! gh release view "${{ github.ref_name }}" > /dev/null 2>&1; then
+            gh release create "${{ github.ref_name }}" \
+              --title "MinecraftOS ${{ github.ref_name }}" \
+              --notes "Image à écrire sur une clé USB avec balenaEtcher ou Rufus (mode DD). Mode d'emploi : voir le README."
+          fi
+          gh release upload "${{ github.ref_name }}" "$IMAGE" --clobber

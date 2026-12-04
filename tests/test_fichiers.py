@@ -358,3 +358,12 @@ def test_grub_idempotent(tmp_path):
 
 def test_construire_adapte_grub():
     assert "adapter-grub.py" in (RACINE / "ci/construire.sh").read_text()
+
+
+def test_workflow_release_existante():
+    # La Release peut être créée à la main sur GitHub (ce qui crée le tag) : la CI doit alors
+    # seulement y ajouter l'image au lieu d'échouer en essayant de la recréer.
+    texte = (RACINE / ".github/workflows/minecraftos.yml").read_text()
+    assert "gh release view" in texte
+    assert "gh release upload" in texte
+    assert "--clobber" in texte
