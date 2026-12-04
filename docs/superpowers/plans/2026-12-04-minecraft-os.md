@@ -64,7 +64,7 @@ tests/test_config_prism.py, test_alimentation.py, test_session.py, test_fichiers
 
 ---
 
-### Tâche 1 : réglage automatique de Prism (`minecraftos-config-prism`) + outillage de test
+### Task 1 — réglage automatique de Prism (`minecraftos-config-prism`) + outillage de test
 
 **Fichiers :**
 - Créer : `requirements-dev.txt` (`pytest`, `shellcheck-py`), `.gitignore` (`mkosi.output/`, `mkosi.cache/`, `*.raw`, `*.img*`, `__pycache__/`, `.pytest_cache/`), `LICENSE` (MIT, © 2026 Capitaine_Max)
@@ -121,7 +121,7 @@ Résultat attendu : tout PASSE, shellcheck compris.
 
 ---
 
-### Tâche 2 : bouton Éteindre / Redémarrer (`minecraftos-alimentation`)
+### Task 2 — bouton Éteindre / Redémarrer (`minecraftos-alimentation`)
 
 **Fichiers :**
 - Créer : `mkosi.extra/usr/local/bin/minecraftos-alimentation`
@@ -150,7 +150,7 @@ def test_choix(..., code, attendu):
 
 ---
 
-### Tâche 3 : session graphique (boucle Prism, Openbox, tint2, clavier)
+### Task 3 — session graphique (boucle Prism, Openbox, tint2, clavier)
 
 **Fichiers :**
 - Créer : `mkosi.extra/usr/local/bin/minecraftos-session`
@@ -192,7 +192,7 @@ def test_scripts_executables():     # chaque fichier de mkosi.extra/usr/local/bi
 
 ---
 
-### Tâche 4 : configuration de l'image mkosi
+### Task 4 — configuration de l'image mkosi
 
 **Fichiers :**
 - Créer : `mkosi.conf`, `mkosi.repart/*.conf`, `mkosi.postinst.chroot`
@@ -249,7 +249,7 @@ Ajouter `KernelInitrdModules=default` et le motif `/drivers/usb/storage/`. Le pa
 
 ---
 
-### Tâche 5 : construction et tests de démarrage en CI
+### Task 5 — construction et tests de démarrage en CI
 
 **Fichiers :**
 - Créer : `mkosi.extra/usr/local/bin/minecraftos-test` et `mkosi.extra/usr/lib/systemd/system/minecraftos-test.service`
@@ -300,7 +300,7 @@ Résultat attendu : les jobs `tests` et `image` sont verts, avec 4 notices (bios
 
 ---
 
-### Tâche 6 : README en français et publication
+### Task 6 — README en français et publication
 
 **Fichiers :**
 - Créer : `README.md` (auteur Capitaine_Max)

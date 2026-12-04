@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Auteur : Capitaine_Max
+# MinecraftOS — règle Prism Launcher au premier lancement :
+#   - mémoire max de Minecraft = moitié de la RAM, arrondie à 256 Mio, bornée à [1024, 4096] Mio ;
+#   - langue française, Minecraft lancé en fenêtre maximisée.
+# Seules les clés absentes sont ajoutées : les réglages de l'utilisateur ne sont jamais écrasés.
+set -euo pipefail
+
+meminfo="${MINECRAFTOS_MEMINFO:-/proc/meminfo}"
+dossier_prism="${MINECRAFTOS_PRISM_DIR:-$HOME/.local/share/PrismLauncher}"
+cfg="$dossier_prism/prismlauncher.cfg"
+
+memoire_max() {
+    local kb mio max
+    kb=$(awk '/^MemTotal:/ { print $2 }' "$meminfo")
+    mio=$(( kb / 1024 ))
+    max=$(( mio / 2 / 256 * 256 ))
+    (( max < 1024 )) && max=1024
+    (( max > 4096 )) && max=4096
+    echo "$max"
+}
+
+ajouter_si_absent() {
+    local cle="$1" valeur="$2"
+    if ! grep -q "^${cle}=" "$cfg"; then
+        echo "${cle}=${valeur}" >> "$cfg"
+    fi
+}
+
+mkdir -p "$dossier_prism"
+touch "$cfg"
+# S'assurer que le fichier se termine par un retour à la ligne avant d'ajouter des clés.
+if [[ -s "$cfg" && -n "$(tail -c1 "$cfg")" ]]; then
+    echo >> "$cfg"
+fi
+
+ajouter_si_absent MaxMemAlloc "$(memoire_max)"
+ajouter_si_absent MinMemAlloc 512
+ajouter_si_absent Language fr
+ajouter_si_absent LaunchMaximized true

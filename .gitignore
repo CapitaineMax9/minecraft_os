@@ -1,0 +1,9 @@
+mkosi.output/
+mkosi.cache/
+mkosi.tools/
+*.raw
+*.img
+*.img.xz
+*.ppm
+__pycache__/
+.pytest_cache/
