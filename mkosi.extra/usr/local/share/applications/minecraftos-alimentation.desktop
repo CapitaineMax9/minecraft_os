@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Éteindre
+Comment=Éteindre ou redémarrer l'ordinateur
+Exec=minecraftos-alimentation
+Icon=system-shutdown
+Terminal=false
+Categories=System;

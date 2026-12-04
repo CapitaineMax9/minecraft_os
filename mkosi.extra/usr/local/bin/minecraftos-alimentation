@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Auteur : Capitaine_Max
+# MinecraftOS — petite fenêtre « Éteindre / Redémarrer / Annuler ».
+# Pas de « set -e » : yad renvoie volontairement un code non nul selon le bouton choisi.
+set -uo pipefail
+
+yad --center --title="MinecraftOS" --text="Que veux-tu faire ?" \
+    --button="Éteindre:10" --button="Redémarrer:20" --button="Annuler:1"
+choix=$?
+
+case "$choix" in
+    10) systemctl poweroff ;;
+    20) systemctl reboot ;;
+    *) ;;
+esac
+exit 0
