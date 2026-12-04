@@ -123,7 +123,8 @@ def test_repart_bios_et_esp():
     assert bios["Type"] == ["21686148-6449-6e6f-744e-656564454649"]
     esp = _ini(RACINE / "mkosi.repart/00-esp.conf")["Partition"]
     assert esp["Type"] == ["esp"] and esp["Format"] == ["vfat"]
-    assert esp["CopyFiles"] == ["/efi:/"]
+    # Le noyau (UKI) est rangé par mkosi dans /boot/EFI/Linux, GRUB dans /efi : il faut les deux.
+    assert esp["CopyFiles"] == ["/boot:/", "/efi:/"]
 
 
 def test_repart_racine():
