@@ -56,3 +56,24 @@ def test_preserve_reglages_utilisateur(tmp_path, executer):
     assert "MaxMemAlloc=3840" not in lignes
     assert "Language=fr" not in lignes
     assert "MinMemAlloc=512" in lignes
+
+
+def test_memoire_suit_le_pc(tmp_path, executer):
+    # La même clé passe d'un PC de 8 Go à un PC de 2 Go : la valeur automatique suit.
+    env, cfg = _preparer(tmp_path, 8_000_000)
+    executer("minecraftos-config-prism", env)
+    assert "MaxMemAlloc=3840" in _lignes(cfg)
+    (tmp_path / "meminfo").write_text("MemTotal:       2000000 kB\n")
+    executer("minecraftos-config-prism", env)
+    lignes = _lignes(cfg)
+    assert "MaxMemAlloc=1024" in lignes
+    assert sum(1 for l in lignes if l.startswith("MaxMemAlloc=")) == 1
+
+
+def test_memoire_choisie_par_utilisateur_conservee_sur_autre_pc(tmp_path, executer):
+    env, cfg = _preparer(tmp_path, 8_000_000)
+    executer("minecraftos-config-prism", env)
+    cfg.write_text(cfg.read_text().replace("MaxMemAlloc=3840", "MaxMemAlloc=6000"))
+    (tmp_path / "meminfo").write_text("MemTotal:       2000000 kB\n")
+    executer("minecraftos-config-prism", env)
+    assert "MaxMemAlloc=6000" in _lignes(cfg)

@@ -66,9 +66,17 @@ MinecraftOS transforme un vieux PC en **console Minecraft**. Tu branches la clé
 | **Éteindre / redémarrer** | Bouton Éteindre dans la barre, ou clic droit sur le fond d'écran → « Éteindre… ». |
 | **Rouvrir Prism** | Si tu fermes Prism, il se relance tout seul au bout de 2 secondes. |
 | Ouvrir le **terminal de secours** | **Ctrl+Alt+T** |
-| **Mettre à jour** le système | Dans le terminal de secours : `sudo pacman -Syu` |
+| **Mettre à jour** le système | Dans le terminal de secours : `sudo pacman -Syu`. Tout est mis à jour **sauf le noyau Linux**, bloqué volontairement (`IgnorePkg = linux` dans `/etc/pacman.conf`) : il est démarré depuis la partition EFI, que pacman ne sait pas reconstruire. Pour un nouveau noyau, réécris la clé avec une nouvelle image (sauvegarde tes mondes avant). |
 
 Conseil pour les vieux PC : installe le mod **Sodium** (ou un modpack « optimisation ») dans Prism. Il fait souvent gagner beaucoup de FPS.
+
+## Écran noir ou session graphique qui ne démarre pas
+
+Certaines cartes graphiques (vieilles NVIDIA surtout) sont mal reconnues :
+
+1. Redémarre et appuie sur **Échap** pendant le démarrage (le menu est caché et n'attend qu'une seconde).
+2. Choisis **« MinecraftOS (graphique de secours) »**. Il démarre avec l'option `nomodeset` et un pilote graphique simple (VESA) : moins de FPS, mais un écran qui marche.
+3. Si la session graphique ne démarre toujours pas, un message s'affiche à l'écran et tu restes dans un terminal. Tu peux aussi ouvrir un autre terminal avec **Ctrl+Alt+F2** (revenir avec Ctrl+Alt+F1).
 
 ## Limites connues
 

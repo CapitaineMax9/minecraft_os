@@ -23,8 +23,11 @@ echo "== Contenu de la partition EFI"
 debut=$(partx -g -o START -n 1 "$image" | tr -d ' ')
 decalage=$(( debut * 512 ))
 mdir -/ -i "$image@@$decalage" ::/ || true
-echo "== grub.cfg"
-mtype -i "$image@@$decalage" ::/grub/grub.cfg || true
+echo "== grub.cfg (adapté : 1 s caché + entrée graphique de secours)"
+mtype -i "$image@@$decalage" ::/grub/grub.cfg > /tmp/grub.cfg
+python3 ci/adapter-grub.py /tmp/grub.cfg
+mcopy -o -i "$image@@$decalage" /tmp/grub.cfg ::/grub/grub.cfg
+mtype -i "$image@@$decalage" ::/grub/grub.cfg
 
 # Rendre les fichiers produits lisibles par l'utilisateur du runner GitHub.
 chmod -R a+rX mkosi.output

@@ -3,12 +3,17 @@
 # MinecraftOS — règle Prism Launcher au premier lancement :
 #   - mémoire max de Minecraft = moitié de la RAM, arrondie à 256 Mio, bornée à [1024, 4096] Mio ;
 #   - langue française, Minecraft lancé en fenêtre maximisée.
-# Seules les clés absentes sont ajoutées : les réglages de l'utilisateur ne sont jamais écrasés.
+# Les réglages de l'utilisateur ne sont jamais écrasés ; seule la mémoire réglée automatiquement
+# est recalculée quand la clé passe sur un autre PC.
 set -euo pipefail
 
 meminfo="${MINECRAFTOS_MEMINFO:-/proc/meminfo}"
 dossier_prism="${MINECRAFTOS_PRISM_DIR:-$HOME/.local/share/PrismLauncher}"
 cfg="$dossier_prism/prismlauncher.cfg"
+# Dernière valeur de MaxMemAlloc réglée automatiquement : si elle n'a pas été modifiée
+# depuis, on la recalcule pour le PC actuel (la même clé peut servir sur plusieurs PC).
+dossier_etat="${MINECRAFTOS_ETAT_DIR:-$HOME/.local/state/minecraftos}"
+memoire_auto="$dossier_etat/maxmem-auto"
 
 memoire_max() {
     local kb mio max
@@ -34,7 +39,23 @@ if [[ -s "$cfg" && -n "$(tail -c1 "$cfg")" ]]; then
     echo >> "$cfg"
 fi
 
-ajouter_si_absent MaxMemAlloc "$(memoire_max)"
+regler_memoire() {
+    local nouvelle actuelle precedente
+    nouvelle="$(memoire_max)"
+    actuelle="$(sed -n 's/^MaxMemAlloc=//p' "$cfg" | head -n 1)"
+    precedente="$(cat "$memoire_auto" 2> /dev/null || true)"
+    if [[ -z "$actuelle" ]]; then
+        echo "MaxMemAlloc=$nouvelle" >> "$cfg"
+    elif [[ "$actuelle" == "$precedente" ]]; then
+        sed -i "s/^MaxMemAlloc=.*/MaxMemAlloc=$nouvelle/" "$cfg"
+    else
+        return 0  # valeur choisie par l'utilisateur : on n'y touche pas
+    fi
+    mkdir -p "$dossier_etat"
+    echo "$nouvelle" > "$memoire_auto"
+}
+
+regler_memoire
 ajouter_si_absent MinMemAlloc 512
 ajouter_si_absent Language fr
 ajouter_si_absent LaunchMaximized true

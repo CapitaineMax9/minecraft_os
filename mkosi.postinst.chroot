@@ -26,3 +26,18 @@ sed -i 's|</applications>|  <application class="*rism*" type="normal"><maximized
 
 # 5. Droits du fichier sudo.
 chmod 0440 /etc/sudoers.d/10-joueur
+
+# 6. Un seul bureau virtuel : Prism ne peut pas « disparaître » sur un bureau vide.
+if ! grep -q '<number>4</number>' "$rc"; then
+    echo "mkosi.postinst : nombre de bureaux introuvable dans $rc" >&2
+    exit 1
+fi
+sed -i 's|<number>4</number>|<number>1</number>|' "$rc"
+
+# 7. Le noyau est démarré depuis la partition EFI, qui n'est pas reconstruite par pacman :
+#    on le bloque pour que « sudo pacman -Syu » ne casse pas la clé.
+if ! grep -q '^\[options\]' /etc/pacman.conf; then
+    echo "mkosi.postinst : section [options] introuvable dans /etc/pacman.conf" >&2
+    exit 1
+fi
+sed -i '/^\[options\]/a IgnorePkg = linux' /etc/pacman.conf

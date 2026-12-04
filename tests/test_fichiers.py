@@ -43,8 +43,36 @@ def test_tint2_lanceurs():
 
 def test_bash_profile_startx():
     texte = (SKEL / ".bash_profile").read_text()
-    assert "exec startx" in texte
+    assert "startx" in texte
     assert "XDG_VTNR" in texte
+    # Pas de « exec » : si X échoue, on garde la main au lieu de boucler sur la connexion automatique.
+    assert "exec startx" not in texte
+
+
+def _profil(tmp_path, duree_startx):
+    """Source .bash_profile avec un startx factice qui dure duree_startx secondes."""
+    factice = tmp_path / "bin"
+    factice.mkdir()
+    (factice / "startx").write_text(f"#!/bin/bash\nsleep {duree_startx}\n")
+    (factice / "startx").chmod(0o755)
+    env = {"PATH": f"{factice}:/usr/bin:/bin", "HOME": str(tmp_path), "XDG_VTNR": "1",
+           "MINECRAFTOS_DUREE_MIN_X": "1"}
+    return subprocess.run(
+        ["bash", "-c", f"source {SKEL / '.bash_profile'}; echo APRES"],
+        env=env, capture_output=True, text=True, timeout=30,
+    )
+
+
+def test_bash_profile_x_echoue_message(tmp_path):
+    resultat = _profil(tmp_path, 0)
+    assert "La session graphique n'a pas pu démarrer" in resultat.stdout
+    assert "APRES" in resultat.stdout  # on reste dans le shell
+
+
+def test_bash_profile_x_ferme_normalement_deconnecte(tmp_path):
+    resultat = _profil(tmp_path, 2)
+    assert "La session graphique n'a pas pu démarrer" not in resultat.stdout
+    assert "APRES" not in resultat.stdout  # déconnexion : la connexion automatique relance la session
 
 
 def test_xinitrc_openbox():
@@ -113,6 +141,7 @@ def test_mkosi_conf():
         "prismlauncher", "firefox", "firefox-i18n-fr", "openbox", "tint2", "networkmanager",
         "network-manager-applet", "pipewire", "wireplumber", "yad", "zram-generator", "linux",
         "linux-firmware", "grub", "polkit", "xorg-xsetroot", "pasystray", "pavucontrol", "xterm",
+        "xf86-video-vesa", "xf86-video-fbdev",
     ):
         assert paquet in paquets, paquet
     assert "default" in conf["Content"]["KernelInitrdModules"]
@@ -185,6 +214,10 @@ def test_postinst():
         "locale-gen", "useradd -m -u 1000 -G wheel -s /bin/bash joueur", "passwd -d joueur",
         "</keyboard>", "</applications>",
         "C-A-t", "chmod 0440 /etc/sudoers.d/10-joueur",
+        # Le noyau ne peut pas être mis à jour sans reconstruire la partition EFI.
+        "IgnorePkg = linux",
+        # Un seul bureau virtuel : Prism ne peut pas « disparaître » sur un autre bureau.
+        "<number>1</number>",
     ):
         assert attendu in texte, attendu
 
@@ -249,7 +282,7 @@ def test_readme():
     texte = (RACINE / "README.md").read_text()
     for attendu in (
         "Capitaine_Max", "balenaEtcher", "Rufus", "64 bits", "OpenGL 3.2", "Controlify", "Ctrl+Alt+T",
-        "sudo pacman -Syu", "Secure Boot",
+        "sudo pacman -Syu", "Secure Boot", "IgnorePkg", "nomodeset", "Ctrl+Alt+F2",
     ):
         assert attendu in texte, attendu
 
@@ -267,3 +300,61 @@ def test_presets_services():
     for unite in ("systemd-networkd*", "systemd-resolved.service", "systemd-homed.service"):
         assert ("disable", unite) in regles, unite
     assert "systemctl enable" not in (RACINE / "mkosi.postinst.chroot").read_text()
+
+
+# ---- Menu GRUB : 1 s caché + entrée « graphique de secours » ----
+
+GRUB_MKOSI = """set timeout=0
+if [ "${grub_platform}" == "efi" ]; then
+menuentry "minecraftos-7.3.6-arch1-2" {
+    chainloader /EFI/Linux/minecraftos-7.3.6-arch1-2.efi
+}
+fi
+if [ "${grub_platform}" == "pc" ]; then
+menuentry "minecraftos-7.3.6-arch1-2" {
+    linux /minecraftos/7.3.6-arch1-2/vmlinuz root=PARTUUID=5a33 rootfstype=ext4 rw quiet
+    initrd /minecraftos/initrd
+}
+fi
+"""
+
+
+def _grub(tmp_path):
+    entree = tmp_path / "grub.cfg"
+    entree.write_text(GRUB_MKOSI)
+    resultat = subprocess.run(["python3", str(RACINE / "ci/adapter-grub.py"), str(entree)],
+                              capture_output=True, text=True)
+    assert resultat.returncode == 0, resultat.stderr
+    return entree.read_text()
+
+
+def test_grub_delai_cache(tmp_path):
+    texte = _grub(tmp_path)
+    assert "set timeout_style=hidden" in texte
+    assert "set timeout=1" in texte
+    assert "set timeout=0" not in texte
+
+
+def test_grub_entree_secours_bios(tmp_path):
+    texte = _grub(tmp_path)
+    assert texte.index('menuentry "MinecraftOS"') < texte.index('menuentry "MinecraftOS (graphique de secours)"')
+    assert "linux /minecraftos/7.3.6-arch1-2/vmlinuz root=PARTUUID=5a33 rootfstype=ext4 rw quiet nomodeset" in texte
+
+
+def test_grub_entree_secours_uefi(tmp_path):
+    texte = _grub(tmp_path)
+    assert ("chainloader /EFI/Linux/minecraftos-7.3.6-arch1-2.efi root=PARTUUID=5a33 rootfstype=ext4 rw quiet nomodeset"
+            in texte)
+    # L'entrée normale reste inchangée et en premier.
+    assert "    chainloader /EFI/Linux/minecraftos-7.3.6-arch1-2.efi\n" in texte
+
+
+def test_grub_idempotent(tmp_path):
+    entree = tmp_path / "grub.cfg"
+    texte = _grub(tmp_path)
+    subprocess.run(["python3", str(RACINE / "ci/adapter-grub.py"), str(entree)], check=True)
+    assert entree.read_text() == texte
+
+
+def test_construire_adapte_grub():
+    assert "adapter-grub.py" in (RACINE / "ci/construire.sh").read_text()
