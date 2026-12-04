@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Auteur : Capitaine_Max
+# MinecraftOS — règle Prism une fois, puis le lance en boucle :
+# s'il est fermé ou s'il plante, il revient après une courte pause (jamais d'écran vide).
+set -uo pipefail
+
+pause="${MINECRAFTOS_PAUSE:-2}"
+max_relances="${MINECRAFTOS_MAX_RELANCES:-}"
+
+minecraftos-config-prism || echo "minecraftos-session : réglage de Prism impossible" >&2
+
+lancements=0
+while :; do
+    prismlauncher
+    lancements=$(( lancements + 1 ))
+    if [[ -n "$max_relances" ]] && (( lancements >= max_relances )); then
+        break
+    fi
+    sleep "$pause"
+done
+exit 0

@@ -1,0 +1,7 @@
+# Auteur : Capitaine_Max
+# MinecraftOS — programmes lancés à l'ouverture de la session.
+xsetroot -solid "#1d2b1f" &
+tint2 &
+nm-applet &
+pasystray &
+minecraftos-session &

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Auteur : Capitaine_Max — MinecraftOS : menu du clic droit sur le fond d'écran. -->
+<openbox_menu xmlns="http://openbox.org/3.4/menu">
+  <menu id="root-menu" label="MinecraftOS">
+    <item label="Prism Launcher">
+      <action name="Execute"><command>prismlauncher</command></action>
+    </item>
+    <item label="Navigateur">
+      <action name="Execute"><command>firefox</command></action>
+    </item>
+    <item label="Son">
+      <action name="Execute"><command>pavucontrol</command></action>
+    </item>
+    <item label="Terminal">
+      <action name="Execute"><command>xterm</command></action>
+    </item>
+    <separator />
+    <item label="Éteindre…">
+      <action name="Execute"><command>minecraftos-alimentation</command></action>
+    </item>
+  </menu>
+</openbox_menu>
