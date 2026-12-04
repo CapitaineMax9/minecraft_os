@@ -1,0 +1,5 @@
+# Auteur : Capitaine_Max — Firefox est le navigateur par défaut (connexion Microsoft de Prism).
+[Default Applications]
+x-scheme-handler/http=firefox.desktop
+x-scheme-handler/https=firefox.desktop
+text/html=firefox.desktop

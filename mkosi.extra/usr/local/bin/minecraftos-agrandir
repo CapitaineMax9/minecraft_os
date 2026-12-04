@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Auteur : Capitaine_Max
+# MinecraftOS — agrandit la partition racine puis le système de fichiers pour occuper toute la clé.
+# Sans effet si c'est déjà le cas : on peut le lancer à chaque démarrage.
+set -euo pipefail
+
+systemd-repart --dry-run=no
+resize2fs "$(findmnt -no SOURCE /)"

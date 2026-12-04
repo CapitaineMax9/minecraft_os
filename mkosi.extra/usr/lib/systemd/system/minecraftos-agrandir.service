@@ -1,0 +1,11 @@
+# Auteur : Capitaine_Max
+[Unit]
+Description=MinecraftOS : agrandir le système pour occuper toute la clé USB
+After=systemd-repart.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/minecraftos-agrandir
+
+[Install]
+WantedBy=multi-user.target

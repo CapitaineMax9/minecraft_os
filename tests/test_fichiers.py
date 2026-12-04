@@ -60,3 +60,128 @@ def test_scripts_executables():
     suivis = {l.split("\t")[1].rsplit("/", 1)[1]: l.split()[0] for l in sortie}
     for nom in fichiers:
         assert suivis.get(nom) == "100755", nom
+
+
+# ---- Tâche 4 : configuration de l'image ----
+
+def _ini(chemin):
+    """Lit un fichier de configuration de style systemd : {section: {clé: [valeurs]}}.
+
+    Les lignes indentées prolongent la valeur précédente (format mkosi)."""
+    resultat, section, cle = {}, None, None
+    for ligne in chemin.read_text().splitlines():
+        if not ligne.strip() or ligne.lstrip().startswith("#"):
+            continue
+        if ligne.startswith("["):
+            section = ligne.strip()[1:-1]
+            resultat.setdefault(section, {})
+        elif ligne[0].isspace() and cle:
+            resultat[section][cle].extend(ligne.split())
+        else:
+            cle, _, valeur = ligne.partition("=")
+            cle = cle.strip()
+            resultat[section].setdefault(cle, []).extend(valeur.split())
+    return resultat
+
+
+def test_mkosi_conf():
+    conf = _ini(RACINE / "mkosi.conf")
+    attendu = {
+        ("Distribution", "Distribution"): "arch",
+        ("Distribution", "Architecture"): "x86-64",
+        ("Output", "Format"): "disk",
+        ("Output", "ImageId"): "minecraftos",
+        ("Output", "CompressOutput"): "no",
+        ("Content", "Bootable"): "yes",
+        ("Content", "Bootloader"): "grub",
+        ("Content", "BiosBootloader"): "grub",
+        ("Content", "Locale"): "fr_FR.UTF-8",
+        ("Content", "Keymap"): "fr",
+        ("Content", "Timezone"): "Europe/Paris",
+        ("Content", "Hostname"): "minecraftos",
+        ("Content", "WithDocs"): "no",
+        ("Content", "Ssh"): "never",
+    }
+    for (section, cle), valeur in attendu.items():
+        assert conf[section][cle] == [valeur], (section, cle)
+    ligne_noyau = conf["Content"]["KernelCommandLine"]
+    for option in ("root=PARTUUID", "rw", "rootflags=noatime", "quiet"):
+        assert option in ligne_noyau, option
+    paquets = set(conf["Content"]["Packages"])
+    for paquet in (
+        "prismlauncher", "firefox", "firefox-i18n-fr", "openbox", "tint2", "networkmanager",
+        "network-manager-applet", "pipewire", "wireplumber", "yad", "zram-generator", "linux",
+        "linux-firmware", "grub", "polkit", "xorg-xsetroot", "pasystray", "pavucontrol", "xterm",
+    ):
+        assert paquet in paquets, paquet
+    assert "default" in conf["Content"]["KernelInitrdModules"]
+
+
+def test_repart_bios_et_esp():
+    bios = _ini(RACINE / "mkosi.repart/05-bios.conf")["Partition"]
+    assert bios["Type"] == ["21686148-6449-6e6f-744e-656564454649"]
+    esp = _ini(RACINE / "mkosi.repart/00-esp.conf")["Partition"]
+    assert esp["Type"] == ["esp"] and esp["Format"] == ["vfat"]
+    assert esp["CopyFiles"] == ["/efi:/"]
+
+
+def test_repart_racine():
+    racine = _ini(RACINE / "mkosi.repart/10-racine.conf")["Partition"]
+    assert racine["Type"] == ["root"]
+    assert racine["Format"] == ["ext4"]
+    assert racine["Label"] == ["minecraftos-racine"]
+    assert racine["CopyFiles"] == ["/"]
+    assert racine["Minimize"] == ["guess"]
+    assert racine["GrowFileSystem"] == ["yes"]
+
+
+def test_repart_d_cible():
+    racine = _ini(EXTRA / "usr/lib/repart.d/50-racine.conf")["Partition"]
+    assert racine["Type"] == ["root"]
+    assert "SizeMaxBytes" not in racine
+
+
+def test_autologin_joueur():
+    lignes = (EXTRA / "etc/systemd/system/getty@tty1.service.d/autologin.conf").read_text().splitlines()
+    execs = [l for l in lignes if l.startswith("ExecStart=")]
+    assert execs[0] == "ExecStart="
+    assert "--autologin joueur" in execs[1]
+
+
+def test_journal_volatile():
+    conf = _ini(EXTRA / "etc/systemd/journald.conf.d/10-volatile.conf")
+    assert conf["Journal"]["Storage"] == ["volatile"]
+
+
+def test_zram():
+    texte = (EXTRA / "etc/systemd/zram-generator.conf").read_text()
+    assert "[zram0]" in texte
+    assert "zram-size = ram / 2" in texte
+
+
+def test_navigateur_par_defaut():
+    conf = _ini(EXTRA / "etc/xdg/mimeapps.list")["Default Applications"]
+    for type_mime in ("x-scheme-handler/http", "x-scheme-handler/https", "text/html"):
+        assert conf[type_mime] == ["firefox.desktop"], type_mime
+
+
+def test_sudoers_joueur():
+    assert (EXTRA / "etc/sudoers.d/10-joueur").read_text().strip().endswith("joueur ALL=(ALL) NOPASSWD: ALL")
+
+
+def test_agrandir_service():
+    conf = _ini(EXTRA / "usr/lib/systemd/system/minecraftos-agrandir.service")
+    assert conf["Unit"]["After"] == ["systemd-repart.service"]
+    assert conf["Service"]["Type"] == ["oneshot"]
+    assert conf["Service"]["ExecStart"] == ["/usr/local/bin/minecraftos-agrandir"]
+    assert conf["Install"]["WantedBy"] == ["multi-user.target"]
+
+
+def test_postinst():
+    texte = (RACINE / "mkosi.postinst.chroot").read_text()
+    for attendu in (
+        "locale-gen", "useradd -m -u 1000 -G wheel -s /bin/bash joueur", "passwd -d joueur",
+        "NetworkManager.service", "minecraftos-agrandir.service", "</keyboard>", "</applications>",
+        "C-A-t", "chmod 0440 /etc/sudoers.d/10-joueur",
+    ):
+        assert attendu in texte, attendu

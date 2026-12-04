@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Auteur : Capitaine_Max
+# MinecraftOS — derniers réglages, exécutés à l'intérieur de l'image pendant sa fabrication.
+set -euo pipefail
+
+# 1. Langues.
+sed -i -e 's/^#\(fr_FR.UTF-8 UTF-8\)/\1/' -e 's/^#\(en_US.UTF-8 UTF-8\)/\1/' /etc/locale.gen
+locale-gen
+
+# 2. Utilisateur « joueur » sans mot de passe (le contenu de /etc/skel est copié dans son dossier).
+useradd -m -u 1000 -G wheel -s /bin/bash joueur
+passwd -d joueur
+
+# 3. Services.
+systemctl enable NetworkManager.service systemd-timesyncd.service minecraftos-agrandir.service
+
+# 4. Openbox : raccourci Ctrl+Alt+T (terminal) et Prism Launcher maximisé.
+rc=/etc/xdg/openbox/rc.xml
+for balise in '</keyboard>' '</applications>'; do
+    if ! grep -q "$balise" "$rc"; then
+        echo "mkosi.postinst : balise $balise introuvable dans $rc" >&2
+        exit 1
+    fi
+done
+sed -i 's|</keyboard>|  <keybind key="C-A-t"><action name="Execute"><command>xterm</command></action></keybind>\n</keyboard>|' "$rc"
+sed -i 's|</applications>|  <application class="*rism*" type="normal"><maximized>yes</maximized></application>\n</applications>|' "$rc"
+
+# 5. Droits du fichier sudo.
+chmod 0440 /etc/sudoers.d/10-joueur
