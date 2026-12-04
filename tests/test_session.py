@@ -53,3 +53,33 @@ def test_attend_autre_instance(tmp_path, executer):
     assert lignes.index("prism") > max(i for i, l in enumerate(lignes) if l.startswith("pgrep"))
     assert sum(1 for l in lignes if l.startswith("pgrep")) == 3
     assert any(l.startswith("pgrep") and "-x prismlauncher" in l for l in lignes)
+
+
+def _sleeps(journal):
+    return [l.split()[1] for l in journal.read_text().splitlines() if l.startswith("sleep")]
+
+
+def test_pause_croissante_si_prism_plante(tmp_path, executer):
+    # Prism se ferme tout de suite (plantage) : la pause double à chaque fois (M1).
+    journal = tmp_path / "journal.log"
+    executer("minecraftos-session",
+             env={"MINECRAFTOS_MAX_RELANCES": "5", "MINECRAFTOS_PAUSE": "2"},
+             path_factice=_factices(journal))
+    assert _sleeps(journal) == ["2", "4", "8", "16"]
+
+
+def test_pause_plafonnee(tmp_path, executer):
+    journal = tmp_path / "journal.log"
+    executer("minecraftos-session",
+             env={"MINECRAFTOS_MAX_RELANCES": "6", "MINECRAFTOS_PAUSE": "20"},
+             path_factice=_factices(journal))
+    assert _sleeps(journal) == ["20", "40", "60", "60", "60"]
+
+
+def test_pause_normale_apres_longue_partie(tmp_path, executer):
+    # Si Prism a tourné longtemps (seuil 0 s ici), la pause revient à la valeur de base.
+    journal = tmp_path / "journal.log"
+    executer("minecraftos-session",
+             env={"MINECRAFTOS_MAX_RELANCES": "4", "MINECRAFTOS_PAUSE": "2", "MINECRAFTOS_DUREE_COURTE": "0"},
+             path_factice=_factices(journal))
+    assert _sleeps(journal) == ["2", "2", "2"]

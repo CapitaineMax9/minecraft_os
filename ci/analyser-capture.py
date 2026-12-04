@@ -1,16 +1,20 @@
 #!/usr/bin/env python3
 # Auteur : Capitaine_Max
-"""MinecraftOS — vérifie qu'une capture d'écran QEMU (PPM P6) n'est pas noire.
+"""MinecraftOS — vérifie qu'une capture d'écran QEMU (PPM P6) montre une fenêtre.
 
 Usage : analyser-capture.py <capture.ppm> [--png <sortie.png>]
-Affiche le pourcentage de pixels non noirs ; code 1 s'il est inférieur à 5 %.
+Compte les pixels qui ne sont ni noirs ni de la couleur du fond de MinecraftOS (#1d2b1f) ;
+code 1 si leur part est inférieure à 20 % (la barre du bas seule en fait moins de 5 %,
+la fenêtre maximisée de Prism plus de 80 %).
 Avec --png, enregistre aussi la capture en PNG (lisible directement sur GitHub).
 """
 import struct
 import sys
 import zlib
 
-SEUIL_POURCENT = 5
+SEUIL_POURCENT = 20
+COULEURS_VIDES = ((0x00, 0x00, 0x00), (0x1D, 0x2B, 0x1F))  # noir, fond de MinecraftOS
+TOLERANCE = 16
 
 
 def lire_ppm(chemin):
@@ -34,10 +38,15 @@ def lire_ppm(chemin):
     return largeur, hauteur, pixels
 
 
-def pourcentage_non_noir(pixels):
+def est_vide(r, v, b):
+    return any(abs(r - cr) <= TOLERANCE and abs(v - cv) <= TOLERANCE and abs(b - cb) <= TOLERANCE
+               for cr, cv, cb in COULEURS_VIDES)
+
+
+def pourcentage_contenu(pixels):
     total = len(pixels) // 3
-    non_noirs = sum(1 for i in range(0, total * 3, 3) if pixels[i] > 16 or pixels[i + 1] > 16 or pixels[i + 2] > 16)
-    return 100 * non_noirs // max(total, 1)
+    contenu = sum(1 for i in range(0, total * 3, 3) if not est_vide(pixels[i], pixels[i + 1], pixels[i + 2]))
+    return 100 * contenu // max(total, 1)
 
 
 def ecrire_png(chemin, largeur, hauteur, pixels):
@@ -58,8 +67,8 @@ def main(arguments):
     largeur, hauteur, pixels = lire_ppm(arguments[0])
     if len(arguments) == 3 and arguments[1] == "--png":
         ecrire_png(arguments[2], largeur, hauteur, pixels)
-    pourcent = pourcentage_non_noir(pixels)
-    print(f"pixels non noirs : {pourcent} %")
+    pourcent = pourcentage_contenu(pixels)
+    print(f"pixels hors fond : {pourcent} %")
     return 0 if pourcent >= SEUIL_POURCENT else 1
 
 

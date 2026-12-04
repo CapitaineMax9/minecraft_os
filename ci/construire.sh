@@ -29,5 +29,8 @@ python3 ci/adapter-grub.py /tmp/grub.cfg
 mcopy -o -i "$image@@$decalage" /tmp/grub.cfg ::/grub/grub.cfg
 mtype -i "$image@@$decalage" ::/grub/grub.cfg
 
+echo "== Partition MBR protectrice active (vieux BIOS)"
+python3 ci/activer-pmbr.py "$image"
+
 # Rendre les fichiers produits lisibles par l'utilisateur du runner GitHub.
 chmod -R a+rX mkosi.output

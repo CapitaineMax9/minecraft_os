@@ -46,7 +46,9 @@ MinecraftOS transforme un vieux PC en **console Minecraft**. Tu branches la clé
    | Asus | F8 ou Échap |
    | MSI | F11 |
 
-   Si la clé n'apparaît pas, désactive le **Secure Boot** dans les réglages du BIOS/UEFI (touche Suppr ou F2 au démarrage).
+   **Désactive le Secure Boot** dans les réglages du BIOS/UEFI (touche Suppr ou F2 au démarrage) : MinecraftOS n'est pas signé. Si le Secure Boot est actif, la clé apparaît souvent dans le menu, mais le PC la refuse avec un message comme « Secure Boot Violation » ou revient au menu.
+
+   Sur certains très vieux PC, la clé n'apparaît pas du tout dans le menu de démarrage. Essaie alors un autre port USB (de préférence USB 2, noir) ou le réglage « Legacy / CSM » du BIOS.
 
 ## Premier démarrage
 
@@ -82,6 +84,7 @@ Certaines cartes graphiques (vieilles NVIDIA surtout) sont mal reconnues :
 
 - **Pas de pilote propriétaire NVIDIA.** Les cartes NVIDIA utilisent le pilote libre (nouveau), qui fonctionne mais donne moins de FPS. Les cartes AMD et Intel n'ont pas ce problème.
 - **Les règles de manettes supplémentaires** (`game-devices-udev`) ne sont pas dans les dépôts officiels d'Arch. On utilise les pilotes du noyau (`xpad`, `hid`), qui reconnaissent les manettes Xbox, PlayStation et la plupart des manettes génériques.
+- **Heure sur un PC qui démarre aussi Windows** : MinecraftOS lit l'horloge du PC en heure locale, comme Windows, pour que l'heure reste juste des deux côtés. Sur un PC qui ne servait qu'à Linux, l'heure peut être décalée d'une ou deux heures jusqu'à la première connexion à Internet, qui la corrige.
 - La clé s'use plus vite qu'un disque dur. Le journal système est gardé en mémoire et les écritures inutiles sont limitées (`noatime`) pour la ménager.
 - **Il n'y a pas de mot de passe** : MinecraftOS est fait pour une console de jeu, pas pour garder des données sensibles.
 

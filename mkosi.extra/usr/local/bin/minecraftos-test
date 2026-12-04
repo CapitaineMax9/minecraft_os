@@ -22,13 +22,32 @@ for _ in $(seq 1 300); do
 done
 # Laisser la fenêtre de Prism s'afficher complètement avant la capture.
 sleep 15
+
+# Le processus ne suffit pas : vérifier qu'une fenêtre de Prism est affichée.
+classes_fenetres() {
+    local ids id
+    ids=$(runuser -u joueur -- env DISPLAY=:0 XAUTHORITY=/home/joueur/.Xauthority \
+        xprop -root _NET_CLIENT_LIST 2> /dev/null | grep -o '0x[0-9a-f]*')
+    for id in $ids; do
+        runuser -u joueur -- env DISPLAY=:0 XAUTHORITY=/home/joueur/.Xauthority \
+            xprop -id "$id" WM_CLASS 2> /dev/null
+    done
+}
+classes=$(classes_fenetres)
+fenetre=absente
+if grep -qi prism <<< "$classes"; then
+    fenetre=ok
+fi
 racine=$(df -BG --output=size / | tail -n 1 | tr -dc '0-9')
 
 {
     echo "MINECRAFTOS boot=$demarrage"
     echo "MINECRAFTOS prism=$prism"
+    echo "MINECRAFTOS fenetre=$fenetre"
     echo "MINECRAFTOS racine_gio=$racine"
-    if [[ "$prism" != ok ]]; then
+    if [[ "$prism" != ok || "$fenetre" != ok ]]; then
+        echo "MINECRAFTOS-DIAG fenêtres :"
+        echo "$classes"
         # Diagnostic pour la CI : ce qui a échoué et ce qui tourne pour le joueur.
         echo "MINECRAFTOS-DIAG services en échec :"
         systemctl --failed --no-pager --no-legend

@@ -85,18 +85,20 @@ for n in 1 2; do
 
     demarrage=$(valeur boot "$journal")
     prism=$(valeur prism "$journal")
+    fenetre=$(valeur fenetre "$journal")
     racine=$(valeur racine_gio "$journal")
-    resume="boot=${demarrage:-?} prism=${prism:-?} racine_gio=${racine:-?}"
+    resume="boot=${demarrage:-?} prism=${prism:-?} fenetre=${fenetre:-?} racine_gio=${racine:-?}"
 
     erreurs=()
     [[ "$demarrage" == "$n" ]] || erreurs+=("compteur de démarrages attendu $n")
     [[ "$prism" == ok ]] || erreurs+=("Prism Launcher non lancé")
+    [[ "$fenetre" == ok ]] || erreurs+=("fenêtre de Prism absente")
     if [[ "$n" == 2 ]] && ! (( ${racine:-0} >= 12 )); then
         erreurs+=("système non agrandi (≥ 12 Gio attendus)")
     fi
     if [[ -f "$ppm" ]]; then
         if ! python3 "$dossier_ci/analyser-capture.py" "$ppm" --png "${ppm%.ppm}.png"; then
-            erreurs+=("capture d'écran noire")
+            erreurs+=("capture d'écran sans fenêtre")
         fi
     else
         erreurs+=("pas de capture d'écran")

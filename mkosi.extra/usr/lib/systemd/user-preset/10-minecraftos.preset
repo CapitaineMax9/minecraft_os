@@ -1,0 +1,6 @@
+# Auteur : Capitaine_Max
+# MinecraftOS — services de la session du joueur inutiles sur une console de jeu.
+disable filter-chain.service
+disable gcr-ssh-agent*
+disable p11-kit-server*
+disable ssh-agent*

@@ -10,4 +10,6 @@ enable minecraftos-test.service
 # Inutiles ici, et systemd-networkd entrerait en conflit avec NetworkManager.
 disable systemd-networkd*
 disable systemd-resolved.service
-disable systemd-homed.service
+# « systemd-homed* » couvre aussi systemd-homed-activate, qui réactivait homed par « Also= ».
+disable systemd-homed*
+disable systemd-coredumpd*

@@ -283,6 +283,7 @@ def test_readme():
     for attendu in (
         "Capitaine_Max", "balenaEtcher", "Rufus", "64 bits", "OpenGL 3.2", "Controlify", "Ctrl+Alt+T",
         "sudo pacman -Syu", "Secure Boot", "IgnorePkg", "nomodeset", "Ctrl+Alt+F2",
+        "Secure Boot Violation", "Windows",
     ):
         assert attendu in texte, attendu
 
@@ -297,7 +298,7 @@ def test_presets_services():
                   "minecraftos-agrandir.service", "minecraftos-test.service", "getty@.service"):
         assert ("enable", unite) in regles, unite
     # systemd-networkd entrerait en conflit avec NetworkManager.
-    for unite in ("systemd-networkd*", "systemd-resolved.service", "systemd-homed.service"):
+    for unite in ("systemd-networkd*", "systemd-resolved.service", "systemd-homed*", "systemd-coredumpd*"):
         assert ("disable", unite) in regles, unite
     assert "systemctl enable" not in (RACINE / "mkosi.postinst.chroot").read_text()
 
@@ -367,3 +368,90 @@ def test_workflow_release_existante():
     assert "gh release view" in texte
     assert "gh release upload" in texte
     assert "--clobber" in texte
+
+
+
+# ---- Remarques mineures de la relecture ----
+
+def test_presets_utilisateur():
+    # Services de session inutiles pour une console de jeu (M2).
+    lignes = [l.split() for l in (EXTRA / "usr/lib/systemd/user-preset/10-minecraftos.preset").read_text().splitlines()
+              if l.strip() and not l.startswith("#")]
+    regles = {(action, unite) for action, unite in lignes}
+    for unite in ("filter-chain.service", "gcr-ssh-agent*", "p11-kit-server*", "ssh-agent*"):
+        assert ("disable", unite) in regles, unite
+
+
+def test_zswap_desactive():
+    # zram est déjà utilisé : zswap compresserait deux fois (M3).
+    assert "zswap.enabled=0" in _ini(RACINE / "mkosi.conf")["Content"]["KernelCommandLine"]
+
+
+def test_xprop_installe():
+    assert "xorg-xprop" in _ini(RACINE / "mkosi.conf")["Content"]["Packages"]
+
+
+def test_analyser_capture_fond_seul(tmp_path):
+    # Seulement le fond vert de MinecraftOS (#1d2b1f) : aucune fenêtre visible (M4).
+    image = tmp_path / "fond.ppm"
+    _ppm(image, 10, 10, [0x1D, 0x2B, 0x1F] * 100)
+    assert _analyser(image).returncode == 1
+
+
+def test_analyser_capture_barre_seule(tmp_path):
+    # Fond + une barre en bas (10 % de l'écran) : toujours pas de fenêtre Prism.
+    image = tmp_path / "barre.ppm"
+    _ppm(image, 10, 10, [0x1D, 0x2B, 0x1F] * 90 + [200] * 30)
+    assert _analyser(image).returncode == 1
+
+
+def test_service_test_verifie_fenetre():
+    texte = (BIN / "minecraftos-test").read_text()
+    assert "_NET_CLIENT_LIST" in texte
+    assert "MINECRAFTOS fenetre=" in texte
+    assert "fenetre" in (RACINE / "ci/tester-qemu.sh").read_text()
+
+
+def test_xinitrc_source_xinitrc_d():
+    # Transmet DISPLAY au gestionnaire systemd de l'utilisateur (M8).
+    texte = (SKEL / ".xinitrc").read_text()
+    assert "/etc/X11/xinit/xinitrc.d" in texte
+    assert texte.index("xinitrc.d") < texte.index("exec openbox-session")
+
+
+def test_horloge_heure_locale():
+    # Horloge matérielle en heure locale, comme Windows sur le même PC (M7).
+    lignes = (EXTRA / "etc/adjtime").read_text().splitlines()
+    assert lignes[2] == "LOCAL"
+
+
+def _mbr(chemin, type_partition):
+    donnees = bytearray(1024)
+    donnees[450] = type_partition
+    donnees[510:512] = b"\x55\xaa"
+    chemin.write_bytes(bytes(donnees))
+
+
+def test_pmbr_active(tmp_path):
+    # Certains vieux BIOS ne démarrent un disque GPT que si sa partition MBR protectrice est active (M6).
+    image = tmp_path / "image.raw"
+    _mbr(image, 0xEE)
+    resultat = subprocess.run(["python3", str(RACINE / "ci/activer-pmbr.py"), str(image)],
+                              capture_output=True, text=True)
+    assert resultat.returncode == 0, resultat.stderr
+    donnees = image.read_bytes()
+    assert donnees[446] == 0x80
+    assert donnees[450] == 0xEE and len(donnees) == 1024
+
+
+def test_pmbr_refuse_mbr_non_protecteur(tmp_path):
+    image = tmp_path / "image.raw"
+    _mbr(image, 0x83)
+    resultat = subprocess.run(["python3", str(RACINE / "ci/activer-pmbr.py"), str(image)],
+                              capture_output=True, text=True)
+    assert resultat.returncode == 1
+    assert image.read_bytes()[446] == 0
+
+
+def test_construire_active_pmbr():
+    assert "activer-pmbr.py" in (RACINE / "ci/construire.sh").read_text()
