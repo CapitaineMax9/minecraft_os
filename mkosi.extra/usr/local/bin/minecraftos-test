@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Auteur : Capitaine_Max
+# MinecraftOS — rapport de test, actif UNIQUEMENT dans la machine virtuelle de la CI
+# (le service exige l'identifiant systemd « minecraftos.test », fourni par QEMU).
+# Écrit son rapport sur le port série, laisse le temps de prendre une capture, puis éteint.
+set -uo pipefail
+
+serie=/dev/ttyS0
+etat=/var/lib/minecraftos-test
+mkdir -p "$etat"
+demarrage=$(( $(cat "$etat/compteur" 2>/dev/null || echo 0) + 1 ))
+echo "$demarrage" > "$etat/compteur"
+sync
+
+prism=absent
+for _ in $(seq 1 300); do
+    if pgrep -u joueur -f prismlauncher > /dev/null; then
+        prism=ok
+        break
+    fi
+    sleep 1
+done
+# Laisser la fenêtre de Prism s'afficher complètement avant la capture.
+sleep 15
+racine=$(df -BG --output=size / | tail -n 1 | tr -dc '0-9')
+
+{
+    echo "MINECRAFTOS boot=$demarrage"
+    echo "MINECRAFTOS prism=$prism"
+    echo "MINECRAFTOS racine_gio=$racine"
+    echo "MINECRAFTOS capture"
+} > "$serie"
+sleep 20
+systemctl poweroff

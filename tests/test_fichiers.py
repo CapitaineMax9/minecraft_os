@@ -185,3 +185,58 @@ def test_postinst():
         "C-A-t", "chmod 0440 /etc/sudoers.d/10-joueur",
     ):
         assert attendu in texte, attendu
+
+
+# ---- Tâche 5 : tests de démarrage ----
+
+def test_service_test_conditionne():
+    conf = _ini(EXTRA / "usr/lib/systemd/system/minecraftos-test.service")
+    assert conf["Unit"]["ConditionCredential"] == ["minecraftos.test"]
+    assert conf["Service"]["ExecStart"] == ["/usr/local/bin/minecraftos-test"]
+    assert "minecraftos-test.service" in (RACINE / "mkosi.postinst.chroot").read_text()
+
+
+def _ppm(chemin, largeur, hauteur, pixels):
+    chemin.write_bytes(f"P6\n{largeur} {hauteur}\n255\n".encode() + bytes(pixels))
+
+
+def _analyser(chemin):
+    return subprocess.run(
+        ["python3", str(RACINE / "ci/analyser-capture.py"), str(chemin)], capture_output=True, text=True
+    )
+
+
+def test_analyser_capture_noire(tmp_path):
+    image = tmp_path / "noire.ppm"
+    _ppm(image, 10, 10, [0] * 300)
+    assert _analyser(image).returncode == 1
+
+
+def test_analyser_capture_moitie_blanche(tmp_path):
+    image = tmp_path / "moitie.ppm"
+    _ppm(image, 10, 10, [255] * 150 + [0] * 150)
+    resultat = _analyser(image)
+    assert resultat.returncode == 0, resultat.stdout + resultat.stderr
+    assert "50" in resultat.stdout
+
+
+def test_analyser_capture_entete_avec_commentaire(tmp_path):
+    image = tmp_path / "commentaire.ppm"
+    image.write_bytes(b"P6\n# QEMU\n2 1\n255\n" + bytes([255, 255, 255, 0, 0, 0]))
+    resultat = _analyser(image)
+    assert resultat.returncode == 0, resultat.stdout + resultat.stderr
+    assert "50" in resultat.stdout
+
+
+def test_analyser_capture_export_png(tmp_path):
+    import struct
+    image, png = tmp_path / "c.ppm", tmp_path / "c.png"
+    _ppm(image, 3, 2, [200] * 18)
+    resultat = subprocess.run(
+        ["python3", str(RACINE / "ci/analyser-capture.py"), str(image), "--png", str(png)],
+        capture_output=True, text=True,
+    )
+    assert resultat.returncode == 0, resultat.stderr
+    donnees = png.read_bytes()
+    assert donnees[:8] == b"\x89PNG\r\n\x1a\n"
+    assert struct.unpack(">II", donnees[16:24]) == (3, 2)

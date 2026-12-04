@@ -1,0 +1,12 @@
+# Auteur : Capitaine_Max
+[Unit]
+Description=MinecraftOS : rapport de test automatique (machine virtuelle de la CI seulement)
+ConditionCredential=minecraftos.test
+After=minecraftos-agrandir.service
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/minecraftos-test
+
+[Install]
+WantedBy=multi-user.target

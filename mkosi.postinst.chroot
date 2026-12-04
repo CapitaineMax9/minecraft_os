@@ -12,7 +12,7 @@ useradd -m -u 1000 -G wheel -s /bin/bash joueur
 passwd -d joueur
 
 # 3. Services.
-systemctl enable NetworkManager.service systemd-timesyncd.service minecraftos-agrandir.service
+systemctl enable NetworkManager.service systemd-timesyncd.service minecraftos-agrandir.service minecraftos-test.service
 
 # 4. Openbox : raccourci Ctrl+Alt+T (terminal) et Prism Launcher maximisé.
 rc=/etc/xdg/openbox/rc.xml
