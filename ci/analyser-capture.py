@@ -5,7 +5,7 @@
 Usage : analyser-capture.py <capture.ppm> [--png <sortie.png>]
 Compte les pixels qui ne sont ni noirs ni de la couleur du fond de MinecraftOS (#1d2b1f) ;
 code 1 si leur part est inférieure à 20 % (la barre du bas seule en fait moins de 5 %,
-la fenêtre maximisée de Prism plus de 80 %).
+la fenêtre maximisée de Prism environ 40 %, mesuré en CI).
 Avec --png, enregistre aussi la capture en PNG (lisible directement sur GitHub).
 """
 import struct
