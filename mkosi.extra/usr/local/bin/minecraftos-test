@@ -28,7 +28,18 @@ racine=$(df -BG --output=size / | tail -n 1 | tr -dc '0-9')
     echo "MINECRAFTOS boot=$demarrage"
     echo "MINECRAFTOS prism=$prism"
     echo "MINECRAFTOS racine_gio=$racine"
+    if [[ "$prism" != ok ]]; then
+        # Diagnostic pour la CI : ce qui a échoué et ce qui tourne pour le joueur.
+        echo "MINECRAFTOS-DIAG services en échec :"
+        systemctl --failed --no-pager --no-legend
+        echo "MINECRAFTOS-DIAG sessions :"
+        loginctl list-sessions --no-pager --no-legend
+        echo "MINECRAFTOS-DIAG programmes du joueur :"
+        pgrep -a -u joueur
+        echo "MINECRAFTOS-DIAG journal (avertissements) :"
+        journalctl -b -p warning --no-pager | tail -n 60
+    fi
     echo "MINECRAFTOS capture"
-} > "$serie"
+} > "$serie" 2>&1
 sleep 20
 systemctl poweroff

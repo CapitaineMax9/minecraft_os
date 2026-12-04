@@ -183,7 +183,7 @@ def test_postinst():
     texte = (RACINE / "mkosi.postinst.chroot").read_text()
     for attendu in (
         "locale-gen", "useradd -m -u 1000 -G wheel -s /bin/bash joueur", "passwd -d joueur",
-        "NetworkManager.service", "minecraftos-agrandir.service", "</keyboard>", "</applications>",
+        "</keyboard>", "</applications>",
         "C-A-t", "chmod 0440 /etc/sudoers.d/10-joueur",
     ):
         assert attendu in texte, attendu
@@ -195,7 +195,6 @@ def test_service_test_conditionne():
     conf = _ini(EXTRA / "usr/lib/systemd/system/minecraftos-test.service")
     assert conf["Unit"]["ConditionCredential"] == ["minecraftos.test"]
     assert conf["Service"]["ExecStart"] == ["/usr/local/bin/minecraftos-test"]
-    assert "minecraftos-test.service" in (RACINE / "mkosi.postinst.chroot").read_text()
 
 
 def _ppm(chemin, largeur, hauteur, pixels):
@@ -253,3 +252,18 @@ def test_readme():
         "sudo pacman -Syu", "Secure Boot",
     ):
         assert attendu in texte, attendu
+
+
+def test_presets_services():
+    # mkosi applique « systemctl preset-all » APRÈS le script postinst : un simple
+    # « systemctl enable » y est annulé. Les services doivent être déclarés ici.
+    lignes = [l.split() for l in (EXTRA / "usr/lib/systemd/system-preset/10-minecraftos.preset").read_text().splitlines()
+              if l.strip() and not l.startswith("#")]
+    regles = {(action, unite) for action, unite in lignes}
+    for unite in ("NetworkManager.service", "NetworkManager-dispatcher.service", "systemd-timesyncd.service",
+                  "minecraftos-agrandir.service", "minecraftos-test.service", "getty@.service"):
+        assert ("enable", unite) in regles, unite
+    # systemd-networkd entrerait en conflit avec NetworkManager.
+    for unite in ("systemd-networkd*", "systemd-resolved.service", "systemd-homed.service"):
+        assert ("disable", unite) in regles, unite
+    assert "systemctl enable" not in (RACINE / "mkosi.postinst.chroot").read_text()

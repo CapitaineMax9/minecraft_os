@@ -1,0 +1,13 @@
+# Auteur : Capitaine_Max
+# MinecraftOS — services activés ou désactivés. mkosi applique ces règles (« systemctl preset-all »)
+# à la fin de la fabrication : un « systemctl enable » fait plus tôt serait annulé.
+enable NetworkManager.service
+enable NetworkManager-dispatcher.service
+enable systemd-timesyncd.service
+enable getty@.service
+enable minecraftos-agrandir.service
+enable minecraftos-test.service
+# Inutiles ici, et systemd-networkd entrerait en conflit avec NetworkManager.
+disable systemd-networkd*
+disable systemd-resolved.service
+disable systemd-homed.service

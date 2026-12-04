@@ -25,9 +25,6 @@ if [[ "$mode" == uefi ]]; then
     firmware=(
         -drive "if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd"
         -drive "if=pflash,format=raw,file=$resultats/vars-uefi.fd"
-        # Diagnostic : en UEFI, systemd-stub ajoute ces options au noyau ; tout le journal
-        # du système est alors recopié sur le port série (donc dans le journal de la CI).
-        -smbios "type=11,value=io.systemd.stub.kernel-cmdline-extra=systemd.journald.forward_to_console=1"
     )
 fi
 

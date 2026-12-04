@@ -11,8 +11,7 @@ locale-gen
 useradd -m -u 1000 -G wheel -s /bin/bash joueur
 passwd -d joueur
 
-# 3. Services.
-systemctl enable NetworkManager.service systemd-timesyncd.service minecraftos-agrandir.service minecraftos-test.service
+# 3. Services : voir /usr/lib/systemd/system-preset/10-minecraftos.preset (appliqué par mkosi).
 
 # 4. Openbox : raccourci Ctrl+Alt+T (terminal) et Prism Launcher maximisé.
 rc=/etc/xdg/openbox/rc.xml
